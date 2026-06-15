@@ -51,6 +51,11 @@ button {
   padding: 28px 20px calc(72px + env(safe-area-inset-bottom));
 }
 
+.page-brand {
+  max-width: 1360px;
+  margin: 0 auto 18px;
+}
+
 .app-layout {
   max-width: 1360px;
   margin: 0 auto;

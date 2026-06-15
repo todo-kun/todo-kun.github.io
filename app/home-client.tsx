@@ -881,9 +881,11 @@ export function HomeClient({
 
   return (
     <main className="page-shell">
+      <div className="page-brand">
+        <div className="brand-chip">タスク管理アプリ「トドくん」</div>
+      </div>
       <div className="app-layout">
         <aside className="sidebar-card">
-          <div className="brand-chip">タスク管理アプリ「トドくん」</div>
           <div className="sidebar-mascot">
             <Image
               alt="トドくんのイメージキャラクター"

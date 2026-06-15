@@ -923,12 +923,12 @@ export function HomeClient({
           <nav className="sidebar-nav" aria-label="ページメニュー">
             <a href="#task-create">タスク作成</a>
             <a href="#task-list">タスク一覧</a>
-            <a href="#sync-settings">連携設定</a>
             <a href="#project-manager">プロジェクト管理</a>
             <a href="#category-manager">種類管理</a>
             <a href="#member-directory">参加メンバー</a>
-            <a href="#setup-check">はじめの連携チェック</a>
             <a href="#task-summary">サマリー</a>
+            <a href="#sync-settings">連携設定</a>
+            <a href="#setup-check">はじめの連携チェック</a>
           </nav>
         </aside>
 
@@ -1141,104 +1141,133 @@ export function HomeClient({
 
           {message ? <p className="status-message">{message}</p> : null}
         </form>
-        <aside className="info-card" id="sync-settings">
-          <div className="section-heading">
-            <h2>連携設定</h2>
-            <p>最初に一度だけ設定すれば、その後はブラウザからそのまま使えます。</p>
+      </section>
+
+      <section className="list-card" id="task-list">
+        <div className="section-heading section-heading-row">
+          <div>
+            <h2>タスク一覧</h2>
+            <p>プロジェクトや種類ごとに絞り込みながら、進み具合と Google 反映状況を確認できます。</p>
           </div>
-          <form className="settings-form" onSubmit={handleSettingsSave}>
-            <label>
-              Google Client ID
-              <input
-                value={settingsForm.googleClientId}
-                onChange={(event) =>
-                  setSettingsForm((current) => ({ ...current, googleClientId: event.target.value }))
-                }
-                placeholder="Google OAuth の Client ID"
-              />
-            </label>
-            <label>
-              Google Client Secret
-              <input
-                type="password"
-                value={settingsForm.googleClientSecret}
-                onChange={(event) =>
-                  setSettingsForm((current) => ({ ...current, googleClientSecret: event.target.value }))
-                }
-                placeholder={
-                  settingsConfigured.googleClientSecretConfigured
-                    ? "設定済みです。変更時だけ入力してください"
-                    : "Google OAuth の Client Secret"
-                }
-              />
-            </label>
-            <label>
-              Redirect URI
-              <input
-                value={settingsForm.googleRedirectUri}
-                onChange={(event) =>
-                  setSettingsForm((current) => ({ ...current, googleRedirectUri: event.target.value }))
-                }
-                placeholder="http://localhost:3000/api/google/callback"
-              />
-            </label>
-            <label>
-              Calendar ID
-              <input
-                value={settingsForm.googleCalendarId}
-                onChange={(event) =>
-                  setSettingsForm((current) => ({ ...current, googleCalendarId: event.target.value }))
-                }
-                placeholder="primary"
-              />
-            </label>
-            <label>
-              Tasks List ID
-              <input
-                value={settingsForm.googleTasksListId}
-                onChange={(event) =>
-                  setSettingsForm((current) => ({ ...current, googleTasksListId: event.target.value }))
-                }
-                placeholder="@default"
-              />
-            </label>
-            <label>
-              App URL
-              <input
-                value={settingsForm.appUrl}
-                onChange={(event) =>
-                  setSettingsForm((current) => ({ ...current, appUrl: event.target.value }))
-                }
-                placeholder="http://localhost:3000"
-              />
-            </label>
-            <label>
-              App Secret
-              <input
-                type="password"
-                value={settingsForm.appSecret}
-                onChange={(event) =>
-                  setSettingsForm((current) => ({ ...current, appSecret: event.target.value }))
-                }
-                placeholder={
-                  settingsConfigured.appSecretConfigured
-                    ? "設定済みです。変更時だけ入力してください"
-                    : "アプリ暗号化用の秘密文字列"
-                }
-              />
-            </label>
-            <div className="settings-hints">
-              <p>
-                {settingsConfigured.appSecretConfigured
-                  ? "App Secret は設定済みです。変更時だけ再入力してください。"
-                  : "App Secret を設定すると、このブラウザから Google 連携を始められます。"}
-              </p>
+          <div className="toolbar-row">
+            <div className="filter-row" role="tablist" aria-label="タスクの状態">
+              <button className="ghost-button" data-selected={filter === "all"} onClick={() => setFilter("all")} type="button">
+                すべて
+              </button>
+              <button className="ghost-button" data-selected={filter === "open"} onClick={() => setFilter("open")} type="button">
+                進行中
+              </button>
+              <button className="ghost-button" data-selected={filter === "done"} onClick={() => setFilter("done")} type="button">
+                完了
+              </button>
             </div>
-            <button type="submit" disabled={isSavingSettings}>
-              {isSavingSettings ? "設定を保存中..." : "設定を保存"}
+            <select value={projectFilter} onChange={(event) => setProjectFilter(event.target.value)}>
+              <option value="all">全プロジェクト</option>
+              {taxonomy.projects.map((project) => (
+                <option key={project} value={project}>
+                  {project}
+                </option>
+              ))}
+            </select>
+            <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+              <option value="all">全カテゴリー</option>
+              {taxonomy.categories.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+            <button className="ghost-button" disabled={isBulkSyncing} onClick={() => void handleBulkSync()} type="button">
+              {isBulkSyncing ? "再連携中..." : "未連携をまとめて再実行"}
             </button>
-          </form>
-        </aside>
+            <button className="ghost-button" disabled={isExporting} onClick={() => void handleExportBackup()} type="button">
+              {isExporting ? "書き出し中..." : "バックアップを書き出す"}
+            </button>
+            <label className="ghost-button file-button">
+              {isImporting ? "読込中..." : "バックアップを読み込む"}
+              <input
+                accept="application/json"
+                className="file-input"
+                disabled={isImporting}
+                onChange={(event) => void handleImportBackup(event)}
+                type="file"
+              />
+            </label>
+            <button className="ghost-button" onClick={() => void refreshTasks()} disabled={isLoading} type="button">
+              {isLoading ? "更新中..." : "最新に更新"}
+            </button>
+          </div>
+        </div>
+
+        <div className="task-list">
+          {visibleTasks.length === 0 ? (
+            <div className="empty-state">
+              <p>{tasks.length === 0 ? "まだタスクがありません。最初の1件を登録してみましょう。" : "この条件に合うタスクはありません。"}</p>
+            </div>
+          ) : (
+            <div className="task-table" role="table" aria-label="タスク一覧">
+              <div className="task-table-row task-table-head" role="row">
+                <span role="columnheader">タスク名</span>
+                <span role="columnheader">プロジェクト名</span>
+                <span role="columnheader">期間</span>
+                <span role="columnheader">参加者</span>
+                <span role="columnheader">メモ</span>
+                <span role="columnheader">操作</span>
+              </div>
+
+              {visibleTasks.map((task) => (
+                <article className="task-table-row" data-completed={task.completed} key={task.id} role="row">
+                  <div className="task-table-cell task-title-cell" data-label="タスク名" role="cell">
+                    {task.title}
+                  </div>
+                  <div className="task-table-cell" data-label="プロジェクト名" role="cell">
+                    {task.projectName || "未設定"}
+                  </div>
+                  <div className="task-table-cell" data-label="期間" role="cell">
+                    {formatTaskPeriod(task)}
+                  </div>
+                  <div className="task-table-cell" data-label="参加者" role="cell">
+                    {task.memberEmails.length > 0 ? task.memberEmails.join(" / ") : "未設定"}
+                  </div>
+                  <div className="task-table-cell task-note-cell" data-label="メモ" role="cell">
+                    {task.notes || "メモはまだありません。"}
+                  </div>
+                  <div className="task-table-cell" data-label="操作" role="cell">
+                    <div className="task-actions">
+                      <button className="ghost-button" onClick={() => startEdit(task)} type="button">
+                        編集
+                      </button>
+                      <button
+                        className="ghost-button"
+                        disabled={activeTaskId === task.id}
+                        onClick={() => void mutateTask(task.id, "toggle")}
+                        type="button"
+                      >
+                        {task.completed ? "戻す" : "完了"}
+                      </button>
+                      <button
+                        className="ghost-button"
+                        disabled={activeTaskId === task.id}
+                        onClick={() => void mutateTask(task.id, "sync")}
+                        type="button"
+                      >
+                        再連携
+                      </button>
+                      <button
+                        className="secondary-button"
+                        disabled={activeTaskId === task.id}
+                        onClick={() => void mutateTask(task.id, "delete")}
+                        type="button"
+                      >
+                        削除
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
       <div className="deferred-sections">
@@ -1399,27 +1428,6 @@ export function HomeClient({
         </article>
       </section>
 
-      <section className="setup-card" id="setup-check">
-        <div className="section-heading">
-          <h2>はじめの連携チェック</h2>
-          <p>上から順にそろえると、ブラウザ上から Google 連携を始めやすくなります。</p>
-        </div>
-        <div className="checklist-grid">
-          <SetupItem label="Google Client ID" ready={settingsHealth.googleClientId} />
-          <SetupItem label="Google Client Secret" ready={settingsHealth.googleClientSecret} />
-          <SetupItem label="Redirect URI" ready={settingsHealth.googleRedirectUri} />
-          <SetupItem label="Calendar ID" ready={settingsHealth.googleCalendarId} />
-          <SetupItem label="Tasks List ID" ready={settingsHealth.googleTasksListId} />
-          <SetupItem label="App URL" ready={settingsHealth.appUrl} />
-          <SetupItem label="App Secret" ready={settingsHealth.appSecret} />
-        </div>
-        <p className="setup-summary">
-          {settingsHealth.readyForGoogleConnect
-            ? "このブラウザから Google 連携を始められます。"
-            : "足りない項目を保存してから Google 連携を進めてください。"}
-        </p>
-      </section>
-
       <section className="stats-grid" aria-label="Task summary" id="task-summary">
         <article className="stat-card">
           <span className="stat-label">登録タスク</span>
@@ -1439,131 +1447,124 @@ export function HomeClient({
         </article>
       </section>
 
-      <section className="list-card" id="task-list">
-        <div className="section-heading section-heading-row">
-          <div>
-            <h2>タスク一覧</h2>
-            <p>プロジェクトや種類ごとに絞り込みながら、進み具合と Google 反映状況を確認できます。</p>
-          </div>
-          <div className="toolbar-row">
-            <div className="filter-row" role="tablist" aria-label="タスクの状態">
-              <button className="ghost-button" data-selected={filter === "all"} onClick={() => setFilter("all")} type="button">
-                すべて
-              </button>
-              <button className="ghost-button" data-selected={filter === "open"} onClick={() => setFilter("open")} type="button">
-                進行中
-              </button>
-              <button className="ghost-button" data-selected={filter === "done"} onClick={() => setFilter("done")} type="button">
-                完了
-              </button>
-            </div>
-            <select value={projectFilter} onChange={(event) => setProjectFilter(event.target.value)}>
-              <option value="all">全プロジェクト</option>
-              {taxonomy.projects.map((project) => (
-                <option key={project} value={project}>
-                  {project}
-                </option>
-              ))}
-            </select>
-            <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
-              <option value="all">全カテゴリー</option>
-              {taxonomy.categories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-            <button className="ghost-button" disabled={isBulkSyncing} onClick={() => void handleBulkSync()} type="button">
-              {isBulkSyncing ? "再連携中..." : "未連携をまとめて再実行"}
-            </button>
-            <button className="ghost-button" disabled={isExporting} onClick={() => void handleExportBackup()} type="button">
-              {isExporting ? "書き出し中..." : "バックアップを書き出す"}
-            </button>
-            <label className="ghost-button file-button">
-              {isImporting ? "読込中..." : "バックアップを読み込む"}
-              <input
-                accept="application/json"
-                className="file-input"
-                disabled={isImporting}
-                onChange={(event) => void handleImportBackup(event)}
-                type="file"
-              />
-            </label>
-            <button className="ghost-button" onClick={() => void refreshTasks()} disabled={isLoading} type="button">
-              {isLoading ? "更新中..." : "最新に更新"}
-            </button>
-          </div>
+      <aside className="info-card" id="sync-settings">
+        <div className="section-heading">
+          <h2>連携設定</h2>
+          <p>最初に一度だけ設定すれば、その後はブラウザからそのまま使えます。</p>
         </div>
+        <form className="settings-form" onSubmit={handleSettingsSave}>
+          <label>
+            Google Client ID
+            <input
+              value={settingsForm.googleClientId}
+              onChange={(event) =>
+                setSettingsForm((current) => ({ ...current, googleClientId: event.target.value }))
+              }
+              placeholder="Google OAuth の Client ID"
+            />
+          </label>
+          <label>
+            Google Client Secret
+            <input
+              type="password"
+              value={settingsForm.googleClientSecret}
+              onChange={(event) =>
+                setSettingsForm((current) => ({ ...current, googleClientSecret: event.target.value }))
+              }
+              placeholder={
+                settingsConfigured.googleClientSecretConfigured
+                  ? "設定済みです。変更時だけ入力してください"
+                  : "Google OAuth の Client Secret"
+              }
+            />
+          </label>
+          <label>
+            Redirect URI
+            <input
+              value={settingsForm.googleRedirectUri}
+              onChange={(event) =>
+                setSettingsForm((current) => ({ ...current, googleRedirectUri: event.target.value }))
+              }
+              placeholder="http://localhost:3000/api/google/callback"
+            />
+          </label>
+          <label>
+            Calendar ID
+            <input
+              value={settingsForm.googleCalendarId}
+              onChange={(event) =>
+                setSettingsForm((current) => ({ ...current, googleCalendarId: event.target.value }))
+              }
+              placeholder="primary"
+            />
+          </label>
+          <label>
+            Tasks List ID
+            <input
+              value={settingsForm.googleTasksListId}
+              onChange={(event) =>
+                setSettingsForm((current) => ({ ...current, googleTasksListId: event.target.value }))
+              }
+              placeholder="@default"
+            />
+          </label>
+          <label>
+            App URL
+            <input
+              value={settingsForm.appUrl}
+              onChange={(event) =>
+                setSettingsForm((current) => ({ ...current, appUrl: event.target.value }))
+              }
+              placeholder="http://localhost:3000"
+            />
+          </label>
+          <label>
+            App Secret
+            <input
+              type="password"
+              value={settingsForm.appSecret}
+              onChange={(event) =>
+                setSettingsForm((current) => ({ ...current, appSecret: event.target.value }))
+              }
+              placeholder={
+                settingsConfigured.appSecretConfigured
+                  ? "設定済みです。変更時だけ入力してください"
+                  : "アプリ暗号化用の秘密文字列"
+              }
+            />
+          </label>
+          <div className="settings-hints">
+            <p>
+              {settingsConfigured.appSecretConfigured
+                ? "App Secret は設定済みです。変更時だけ再入力してください。"
+                : "App Secret を設定すると、このブラウザから Google 連携を始められます。"}
+            </p>
+          </div>
+          <button type="submit" disabled={isSavingSettings}>
+            {isSavingSettings ? "設定を保存中..." : "設定を保存"}
+          </button>
+        </form>
+      </aside>
 
-        <div className="task-list">
-          {visibleTasks.length === 0 ? (
-            <div className="empty-state">
-              <p>{tasks.length === 0 ? "まだタスクがありません。最初の1件を登録してみましょう。" : "この条件に合うタスクはありません。"}</p>
-            </div>
-          ) : (
-            <div className="task-table" role="table" aria-label="タスク一覧">
-              <div className="task-table-row task-table-head" role="row">
-                <span role="columnheader">タスク名</span>
-                <span role="columnheader">プロジェクト名</span>
-                <span role="columnheader">期間</span>
-                <span role="columnheader">参加者</span>
-                <span role="columnheader">メモ</span>
-                <span role="columnheader">操作</span>
-              </div>
-
-              {visibleTasks.map((task) => (
-                <article className="task-table-row" data-completed={task.completed} key={task.id} role="row">
-                  <div className="task-table-cell task-title-cell" data-label="タスク名" role="cell">
-                    {task.title}
-                  </div>
-                  <div className="task-table-cell" data-label="プロジェクト名" role="cell">
-                    {task.projectName || "未設定"}
-                  </div>
-                  <div className="task-table-cell" data-label="期間" role="cell">
-                    {formatTaskPeriod(task)}
-                  </div>
-                  <div className="task-table-cell" data-label="参加者" role="cell">
-                    {task.memberEmails.length > 0 ? task.memberEmails.join(" / ") : "未設定"}
-                  </div>
-                  <div className="task-table-cell task-note-cell" data-label="メモ" role="cell">
-                    {task.notes || "メモはまだありません。"}
-                  </div>
-                  <div className="task-table-cell" data-label="操作" role="cell">
-                    <div className="task-actions">
-                      <button className="ghost-button" onClick={() => startEdit(task)} type="button">
-                        編集
-                      </button>
-                      <button
-                        className="ghost-button"
-                        disabled={activeTaskId === task.id}
-                        onClick={() => void mutateTask(task.id, "toggle")}
-                        type="button"
-                      >
-                        {task.completed ? "戻す" : "完了"}
-                      </button>
-                      <button
-                        className="ghost-button"
-                        disabled={activeTaskId === task.id}
-                        onClick={() => void mutateTask(task.id, "sync")}
-                        type="button"
-                      >
-                        再連携
-                      </button>
-                      <button
-                        className="secondary-button"
-                        disabled={activeTaskId === task.id}
-                        onClick={() => void mutateTask(task.id, "delete")}
-                        type="button"
-                      >
-                        削除
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
+      <section className="setup-card" id="setup-check">
+        <div className="section-heading">
+          <h2>はじめの連携チェック</h2>
+          <p>上から順にそろえると、ブラウザ上から Google 連携を始めやすくなります。</p>
         </div>
+        <div className="checklist-grid">
+          <SetupItem label="Google Client ID" ready={settingsHealth.googleClientId} />
+          <SetupItem label="Google Client Secret" ready={settingsHealth.googleClientSecret} />
+          <SetupItem label="Redirect URI" ready={settingsHealth.googleRedirectUri} />
+          <SetupItem label="Calendar ID" ready={settingsHealth.googleCalendarId} />
+          <SetupItem label="Tasks List ID" ready={settingsHealth.googleTasksListId} />
+          <SetupItem label="App URL" ready={settingsHealth.appUrl} />
+          <SetupItem label="App Secret" ready={settingsHealth.appSecret} />
+        </div>
+        <p className="setup-summary">
+          {settingsHealth.readyForGoogleConnect
+            ? "このブラウザから Google 連携を始められます。"
+            : "足りない項目を保存してから Google 連携を進めてください。"}
+        </p>
       </section>
       </div>
         </div>
